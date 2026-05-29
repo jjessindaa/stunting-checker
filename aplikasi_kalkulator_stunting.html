@@ -1,0 +1,377 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .app { max-width: 680px; margin: 0 auto; padding: 0 0 2rem; }
+  .header { background: linear-gradient(135deg, #1D9E75 0%, #0F6E56 100%); color: white; padding: 1.5rem 1.25rem 2.5rem; border-radius: 0 0 var(--border-radius-xl) var(--border-radius-xl); margin-bottom: -1rem; }
+  .header-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .header h1 { font-size: 20px; font-weight: 500; color: white; line-height: 1.3; }
+  .header p { font-size: 13px; color: rgba(255,255,255,0.8); margin-top: 4px; }
+  .nav { display: flex; gap: 8px; padding: 0 1rem; margin-bottom: 1rem; position: relative; z-index: 1; }
+  .nav-btn { flex: 1; padding: 0.65rem 0.5rem; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); font-size: 13px; cursor: pointer; color: var(--color-text-secondary); transition: all 0.15s; text-align: center; }
+  .nav-btn.active { background: #1D9E75; color: white; border-color: #1D9E75; font-weight: 500; }
+  .nav-btn i { display: block; font-size: 18px; margin-bottom: 2px; }
+  .section { display: none; padding: 0 1rem; }
+  .section.active { display: block; }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .card-title i { color: #1D9E75; font-size: 18px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--color-text-secondary); }
+  input, select { width: 100%; padding: 8px 10px; font-size: 14px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); background: var(--color-background-secondary); color: var(--color-text-primary); }
+  input:focus, select:focus { outline: none; border-color: #1D9E75; }
+  .btn-primary { width: 100%; padding: 0.75rem; background: #1D9E75; color: white; border: none; border-radius: var(--border-radius-md); font-size: 15px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+  .btn-primary:hover { background: #0F6E56; }
+  .result-badge { padding: 0.75rem 1.25rem; border-radius: var(--border-radius-md); text-align: center; margin-bottom: 1rem; }
+  .result-badge .status { font-size: 20px; font-weight: 500; }
+  .result-badge .zscore { font-size: 13px; margin-top: 4px; }
+  .badge-normal { background: #EAF3DE; color: #27500A; }
+  .badge-risk { background: #FAEEDA; color: #633806; }
+  .badge-stunted { background: #FCEBEB; color: #501313; }
+  .badge-severe { background: #A32D2D; color: white; }
+  .badge-tall { background: #E6F1FB; color: #042C53; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 1rem; }
+  .stat-item { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px; text-align: center; }
+  .stat-label { font-size: 11px; color: var(--color-text-secondary); }
+  .stat-val { font-size: 16px; font-weight: 500; color: var(--color-text-primary); margin-top: 2px; }
+  .saran-list { list-style: none; }
+  .saran-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 14px; line-height: 1.5; color: var(--color-text-primary); }
+  .saran-item:last-child { border-bottom: none; }
+  .saran-icon { color: #1D9E75; font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .chart-wrap { position: relative; height: 220px; }
+  canvas { width: 100% !important; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--color-text-secondary); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .info-row { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { color: var(--color-text-secondary); }
+  .info-val { font-weight: 500; color: var(--color-text-primary); }
+  .empty-state { text-align: center; padding: 2rem 1rem; color: var(--color-text-secondary); }
+  .empty-state i { font-size: 2.5rem; display: block; margin-bottom: 0.5rem; }
+  .empty-state p { font-size: 14px; }
+  .edukasi-item { display: flex; gap: 12px; align-items: flex-start; padding: 0.75rem 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .edukasi-item:last-child { border-bottom: none; }
+  .edukasi-icon { width: 36px; height: 36px; border-radius: 50%; background: #E1F5EE; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .edukasi-icon i { color: #1D9E75; font-size: 18px; }
+  .edukasi-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 2px; }
+  .edukasi-desc { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+</style>
+
+<div class="app">
+  <div class="header">
+    <div class="header-icon" aria-hidden="true"><i class="ti ti-heart-plus" style="font-size:2rem;color:white;"></i></div>
+    <h1>Cek Tumbuh Kembang Anak</h1>
+    <p>Deteksi stunting berdasarkan standar WHO</p>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showSection('kalkulator',this)">
+      <i class="ti ti-calculator" aria-hidden="true"></i>Kalkulator
+    </button>
+    <button class="nav-btn" onclick="showSection('hasil',this)">
+      <i class="ti ti-clipboard-check" aria-hidden="true"></i>Hasil
+    </button>
+    <button class="nav-btn" onclick="showSection('grafik',this)">
+      <i class="ti ti-chart-line" aria-hidden="true"></i>Grafik
+    </button>
+    <button class="nav-btn" onclick="showSection('edukasi',this)">
+      <i class="ti ti-book" aria-hidden="true"></i>Edukasi
+    </button>
+  </div>
+
+  <div class="section active" id="kalkulator">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-user-circle" aria-hidden="true"></i>Data Anak</div>
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Nama anak</label>
+          <input type="text" id="nama" placeholder="Masukkan nama anak">
+        </div>
+        <div class="form-group">
+          <label>Jenis kelamin</label>
+          <select id="gender">
+            <option value="L">Laki-laki</option>
+            <option value="P">Perempuan</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Umur (bulan)</label>
+          <input type="number" id="umur" min="0" max="60" placeholder="0–60 bulan">
+        </div>
+        <div class="form-group">
+          <label>Berat badan (kg)</label>
+          <input type="number" id="bb" step="0.1" min="0" placeholder="cth: 8.5">
+        </div>
+        <div class="form-group">
+          <label>Tinggi/panjang badan (cm)</label>
+          <input type="number" id="tb" step="0.1" min="0" placeholder="cth: 70.5">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="hitung()">
+        <i class="ti ti-activity" style="vertical-align:-2px;margin-right:6px;" aria-hidden="true"></i>Cek Status Stunting
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-info-circle" aria-hidden="true"></i>Panduan Z-score TB/U</div>
+      <div class="info-row"><span class="info-label">Tinggi</span><span class="info-val" style="color:#185FA5;">Z-score &gt; +3 SD</span></div>
+      <div class="info-row"><span class="info-label">Normal</span><span class="info-val" style="color:#3B6D11;">Z-score -2 s.d +3 SD</span></div>
+      <div class="info-row"><span class="info-label">Pendek (stunted)</span><span class="info-val" style="color:#854F0B;">Z-score -3 s.d &lt;-2 SD</span></div>
+      <div class="info-row"><span class="info-label">Sangat pendek</span><span class="info-val" style="color:#A32D2D;">Z-score &lt; -3 SD</span></div>
+    </div>
+  </div>
+
+  <div class="section" id="hasil">
+    <div id="hasil-content">
+      <div class="card">
+        <div class="empty-state">
+          <i class="ti ti-clipboard" aria-hidden="true"></i>
+          <p>Hasil akan muncul setelah mengisi data anak dan klik "Cek Status Stunting"</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="grafik">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-line" aria-hidden="true"></i>Grafik pertumbuhan TB/U</div>
+      <div class="chart-wrap">
+        <canvas id="growthChart"></canvas>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#1D9E75;"></div>Anak (TB aktual)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#639922;"></div>Normal (+0 SD)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#EF9F27;"></div>-2 SD</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#E24B4A;"></div>-3 SD</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="edukasi">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-book" aria-hidden="true"></i>Edukasi pencegahan stunting</div>
+      <div class="edukasi-item">
+        <div class="edukasi-icon"><i class="ti ti-apple" aria-hidden="true"></i></div>
+        <div>
+          <div class="edukasi-title">Gizi seimbang sejak dini</div>
+          <div class="edukasi-desc">Berikan ASI eksklusif hingga 6 bulan, lanjutkan dengan MPASI bergizi tinggi. Pastikan anak mendapat protein, zat besi, zinc, dan kalsium cukup.</div>
+        </div>
+      </div>
+      <div class="edukasi-item">
+        <div class="edukasi-icon"><i class="ti ti-ripple" aria-hidden="true"></i></div>
+        <div>
+          <div class="edukasi-title">Air bersih & sanitasi</div>
+          <div class="edukasi-desc">Infeksi berulang akibat lingkungan tidak bersih menghambat pertumbuhan. Cuci tangan pakai sabun, gunakan air bersih, dan kelola sanitasi keluarga dengan baik.</div>
+        </div>
+      </div>
+      <div class="edukasi-item">
+        <div class="edukasi-icon"><i class="ti ti-stethoscope" aria-hidden="true"></i></div>
+        <div>
+          <div class="edukasi-title">Rutin ke posyandu</div>
+          <div class="edukasi-desc">Pantau tumbuh kembang anak setiap bulan. Posyandu memberikan imunisasi, penimbangan, dan konseling gizi gratis untuk semua balita.</div>
+        </div>
+      </div>
+      <div class="edukasi-item">
+        <div class="edukasi-icon"><i class="ti ti-moon" aria-hidden="true"></i></div>
+        <div>
+          <div class="edukasi-title">Tidur cukup & stimulasi</div>
+          <div class="edukasi-desc">Hormon pertumbuhan diproduksi saat tidur. Pastikan anak tidur 10–14 jam/hari (bayi) dan terima stimulasi bermain yang sesuai usia untuk perkembangan optimal.</div>
+        </div>
+      </div>
+      <div class="edukasi-item">
+        <div class="edukasi-icon"><i class="ti ti-pregnant" aria-hidden="true"></i></div>
+        <div>
+          <div class="edukasi-title">Gizi ibu hamil</div>
+          <div class="edukasi-desc">Stunting dimulai sejak dalam kandungan. Ibu hamil perlu konsumsi tablet tambah darah, folat, dan makan bergizi agar janin tumbuh optimal sejak awal.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const WHO_TB = {
+  L: [
+    {m:0,neg3:44.2,neg2:46.1,med:49.9,pos3:53.7},{m:1,neg3:48.9,neg2:51.1,med:54.7,pos3:58.6},
+    {m:2,neg3:52.4,neg2:54.7,med:58.4,pos3:62.4},{m:3,neg3:55.3,neg2:57.6,med:61.4,pos3:65.5},
+    {m:4,neg3:57.6,neg2:59.9,med:63.9,pos3:68.0},{m:5,neg3:59.6,neg2:61.9,med:65.9,pos3:70.1},
+    {m:6,neg3:61.2,neg2:63.6,med:67.6,pos3:71.9},{m:7,neg3:62.7,neg2:65.1,med:69.2,pos3:73.5},
+    {m:8,neg3:64.0,neg2:66.5,med:70.6,pos3:75.0},{m:9,neg3:65.2,neg2:67.7,med:72.0,pos3:76.5},
+    {m:10,neg3:66.4,neg2:68.9,med:73.3,pos3:77.9},{m:11,neg3:67.6,neg2:70.2,med:74.5,pos3:79.2},
+    {m:12,neg3:68.6,neg2:71.3,med:75.7,pos3:80.5},{m:15,neg3:71.6,neg2:74.4,med:79.1,pos3:84.2},
+    {m:18,neg3:74.0,neg2:76.9,med:82.3,pos3:87.7},{m:21,neg3:76.0,neg2:79.4,med:85.1,pos3:91.0},
+    {m:24,neg3:78.0,neg2:81.3,med:87.8,pos3:94.4},{m:30,neg3:81.7,neg2:85.6,med:92.5,pos3:99.6},
+    {m:36,neg3:84.9,neg2:89.4,med:96.5,pos3:104.1},{m:42,neg3:88.3,neg2:92.9,med:100.3,pos3:108.0},
+    {m:48,neg3:91.2,neg2:95.8,med:103.3,pos3:111.7},{m:54,neg3:93.7,neg2:98.6,med:106.7,pos3:115.1},
+    {m:60,neg3:96.1,neg2:101.1,med:109.9,pos3:118.6}
+  ],
+  P: [
+    {m:0,neg3:43.6,neg2:45.4,med:49.1,pos3:52.9},{m:1,neg3:47.8,neg2:49.8,med:53.7,pos3:57.6},
+    {m:2,neg3:51.0,neg2:53.2,med:57.1,pos3:61.1},{m:3,neg3:53.5,neg2:55.8,med:59.8,pos3:64.0},
+    {m:4,neg3:55.6,neg2:58.0,med:62.1,pos3:66.4},{m:5,neg3:57.4,neg2:59.9,med:64.0,pos3:68.5},
+    {m:6,neg3:58.9,neg2:61.5,med:65.7,pos3:70.3},{m:7,neg3:60.3,neg2:63.0,med:67.3,pos3:71.9},
+    {m:8,neg3:61.7,neg2:64.4,med:68.7,pos3:73.5},{m:9,neg3:62.9,neg2:65.7,med:70.1,pos3:75.0},
+    {m:10,neg3:64.1,neg2:66.9,med:71.5,pos3:76.5},{m:11,neg3:65.2,neg2:68.1,med:72.8,pos3:77.8},
+    {m:12,neg3:66.3,neg2:69.2,med:74.0,pos3:79.2},{m:15,neg3:69.3,neg2:72.4,med:77.5,pos3:83.2},
+    {m:18,neg3:71.7,neg2:75.0,med:80.7,pos3:86.7},{m:21,neg3:73.9,neg2:77.5,med:83.7,pos3:90.0},
+    {m:24,neg3:76.0,neg2:79.6,med:86.4,pos3:93.6},{m:30,neg3:79.7,neg2:83.9,med:91.4,pos3:99.4},
+    {m:36,neg3:83.2,neg2:87.4,med:95.1,pos3:103.5},{m:42,neg3:86.5,neg2:91.0,med:98.7,pos3:107.0},
+    {m:48,neg3:89.4,neg2:94.1,med:102.7,pos3:111.6},{m:54,neg3:92.1,neg2:97.0,med:106.2,pos3:115.7},
+    {m:60,neg3:94.8,neg2:99.9,med:109.4,pos3:119.4}
+  ]
+};
+
+function getRef(gender, month) {
+  const data = WHO_TB[gender];
+  for(let i=0;i<data.length-1;i++){
+    if(month>=data[i].m && month<=data[i+1].m){
+      const t=(month-data[i].m)/(data[i+1].m-data[i].m);
+      return {
+        neg3: data[i].neg3+(data[i+1].neg3-data[i].neg3)*t,
+        neg2: data[i].neg2+(data[i+1].neg2-data[i].neg2)*t,
+        med: data[i].med+(data[i+1].med-data[i].med)*t,
+        pos3: data[i].pos3+(data[i+1].pos3-data[i].pos3)*t
+      };
+    }
+  }
+  return data[data.length-1];
+}
+
+function getZscore(gender, month, tb) {
+  const ref = getRef(gender, month);
+  const sd = (ref.med - ref.neg2);
+  return (tb - ref.med) / sd;
+}
+
+let lastResult = null;
+let chartInst = null;
+
+function hitung() {
+  const nama = document.getElementById('nama').value || 'Anak';
+  const gender = document.getElementById('gender').value;
+  const umur = parseInt(document.getElementById('umur').value);
+  const bb = parseFloat(document.getElementById('bb').value);
+  const tb = parseFloat(document.getElementById('tb').value);
+
+  if(isNaN(umur)||isNaN(bb)||isNaN(tb)||umur<0||umur>60||bb<=0||tb<=0){
+    alert('Mohon isi semua data dengan benar. Umur 0–60 bulan.');
+    return;
+  }
+
+  const z = getZscore(gender, umur, tb);
+  const ref = getRef(gender, umur);
+
+  let status, badgeClass, saran;
+  if(z < -3) {
+    status = 'Sangat Pendek (Severely Stunted)';
+    badgeClass = 'badge-severe';
+    saran = [
+      {icon:'ti-first-aid-kit','t':'Segera konsultasi ke dokter atau ahli gizi','d':'Kondisi sangat pendek perlu penanganan medis segera. Hubungi puskesmas atau klinik gizi terdekat.'},
+      {icon:'ti-meat','t':'Tingkatkan asupan protein hewani','d':'Berikan telur, ikan, ayam, daging, atau susu setiap hari untuk mendukung pertumbuhan.'},
+      {icon:'ti-stethoscope','t':'Periksa ada tidaknya infeksi','d':'Infeksi kronis bisa menghambat pertumbuhan. Pastikan imunisasi lengkap dan tangani infeksi dengan tuntas.'},
+      {icon:'ti-pill','t':'Suplementasi zinc dan zat besi','d':'Defisiensi mikronutrien sering menyertai stunting. Dokter dapat meresepkan suplemen yang sesuai.'}
+    ];
+  } else if(z < -2) {
+    status = 'Pendek (Stunted)';
+    badgeClass = 'badge-stunted';
+    saran = [
+      {icon:'ti-apple','t':'Perbaiki pola makan anak','d':'Tingkatkan frekuensi dan kualitas makan. Berikan makanan padat gizi 3x sehari + 2x selingan bergizi.'},
+      {icon:'ti-ripple','t':'Jaga kebersihan lingkungan','d':'Cuci tangan sebelum makan, gunakan air bersih, dan pastikan makanan diolah dengan higienis.'},
+      {icon:'ti-activity','t':'Pantau pertumbuhan setiap bulan','d':'Rutin ke posyandu untuk mengetahui perkembangan dan mendapat bimbingan kader kesehatan.'},
+      {icon:'ti-heart','t':'Stimulasi tumbuh kembang','d':'Ajak anak bermain, baca buku, dan berinteraksi aktif untuk mendukung perkembangan optimal.'}
+    ];
+  } else if(z <= 3) {
+    status = 'Normal';
+    badgeClass = 'badge-normal';
+    saran = [
+      {icon:'ti-check','t':'Pertumbuhan anak baik, pertahankan!','d':'Tinggi badan anak sesuai standar WHO. Terus jaga pola makan bergizi dan seimbang.'},
+      {icon:'ti-apple','t':'Variasikan menu makan','d':'Berikan berbagai jenis sayur, buah, protein, dan karbohidrat agar kebutuhan gizi terpenuhi lengkap.'},
+      {icon:'ti-activity','t':'Tetap aktif bergerak','d':'Dorong anak bermain aktif di luar ruangan untuk mendukung pertumbuhan tulang dan otot.'},
+      {icon:'ti-stethoscope','t':'Terus rutin ke posyandu','d':'Meski normal, tetap pantau pertumbuhan setiap bulan agar bisa dideteksi dini jika ada perubahan.'}
+    ];
+  } else {
+    status = 'Tinggi';
+    badgeClass = 'badge-tall';
+    saran = [
+      {icon:'ti-star','t':'Pertumbuhan anak sangat baik','d':'Tinggi badan di atas rata-rata. Ini umumnya pertanda pola makan dan gizi yang sangat baik.'},
+      {icon:'ti-scale','t':'Perhatikan berat badan','d':'Pastikan berat badan seimbang dengan tinggi badan agar tidak kelebihan atau kekurangan berat.'},
+      {icon:'ti-apple','t':'Pertahankan pola makan bergizi','d':'Lanjutkan kebiasaan makan sehat dengan variasi makanan yang cukup gizi.'}
+    ];
+  }
+
+  lastResult = {nama, gender, umur, bb, tb, z, ref, status, badgeClass, saran};
+
+  const hasilEl = document.getElementById('hasil-content');
+  hasilEl.innerHTML = `
+    <div class="card">
+      <div class="result-badge ${badgeClass}">
+        <div class="status">${status}</div>
+        <div class="zscore">Z-score: ${z.toFixed(2)} SD</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-item"><div class="stat-label">Nama</div><div class="stat-val" style="font-size:13px;">${nama}</div></div>
+        <div class="stat-item"><div class="stat-label">Umur</div><div class="stat-val">${umur} bln</div></div>
+        <div class="stat-item"><div class="stat-label">TB aktual</div><div class="stat-val">${tb} cm</div></div>
+        <div class="stat-item"><div class="stat-label">Median WHO</div><div class="stat-val">${ref.med.toFixed(1)} cm</div></div>
+        <div class="stat-item"><div class="stat-label">Batas -2SD</div><div class="stat-val">${ref.neg2.toFixed(1)} cm</div></div>
+        <div class="stat-item"><div class="stat-label">Berat badan</div><div class="stat-val">${bb} kg</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-bulb" aria-hidden="true"></i>Saran gizi</div>
+      <ul class="saran-list">
+        ${saran.map(s=>`<li class="saran-item"><i class="ti ${s.icon} saran-icon" aria-hidden="true"></i><div><strong style="display:block;font-size:13px;font-weight:500;">${s.t}</strong><span style="font-size:12px;color:var(--color-text-secondary);">${s.d}</span></div></li>`).join('')}
+      </ul>
+    </div>
+  `;
+
+  buildChart();
+  showSection('hasil', document.querySelectorAll('.nav-btn')[1]);
+}
+
+function buildChart() {
+  if(!lastResult) return;
+  const {gender, umur, tb} = lastResult;
+  const months = [0,3,6,9,12,18,24,36,48,60];
+  const neg3 = months.map(m=>getRef(gender,m).neg3);
+  const neg2 = months.map(m=>getRef(gender,m).neg2);
+  const med = months.map(m=>getRef(gender,m).med);
+  const pos3 = months.map(m=>getRef(gender,m).pos3);
+
+  const ctx = document.getElementById('growthChart').getContext('2d');
+  if(chartInst) chartInst.destroy();
+  chartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        {label:'+3 SD',data:pos3,borderColor:'#378ADD',borderWidth:1,borderDash:[4,3],pointRadius:0,fill:false},
+        {label:'Median',data:med,borderColor:'#639922',borderWidth:1.5,pointRadius:0,fill:false},
+        {label:'-2 SD',data:neg2,borderColor:'#EF9F27',borderWidth:1.5,borderDash:[4,3],pointRadius:0,fill:false},
+        {label:'-3 SD',data:neg3,borderColor:'#E24B4A',borderWidth:1.5,borderDash:[4,3],pointRadius:0,fill:false},
+        {label:'Anak',data:months.map(m=>m===umur?tb:null),borderColor:'#1D9E75',backgroundColor:'#1D9E75',borderWidth:2,pointRadius:months.map(m=>m===umur?8:0),fill:false,spanGaps:false}
+      ]
+    },
+    options: {
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},
+      scales:{
+        x:{title:{display:true,text:'Umur (bulan)',font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}},
+        y:{title:{display:true,text:'Tinggi (cm)',font:{size:11}},grid:{color:'rgba(128,128,128,0.1)'}}
+      }
+    }
+  });
+}
+
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='grafik') { setTimeout(buildChart,50); }
+}
+</script>
